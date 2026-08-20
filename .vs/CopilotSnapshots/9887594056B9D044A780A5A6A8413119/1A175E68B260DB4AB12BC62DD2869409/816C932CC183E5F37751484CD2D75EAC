@@ -1,0 +1,295 @@
+﻿using Spectre.Console;
+using Service.DTOs.Department;
+using Service.DTOs.Employee;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SQLMiniProject.UI
+{
+    public static class ConsoleUI
+    {
+        // Цветовая схема
+        private static readonly Color HeaderColor = Color.CornflowerBlue;
+        private static readonly Color SuccessColor = Color.Green;
+        private static readonly Color ErrorColor = Color.Red;
+        private static readonly Color WarningColor = Color.Yellow;
+        private static readonly Color InfoColor = Color.Cyan;
+
+        public static void ShowWelcome()
+        {
+            AnsiConsole.Clear();
+            AnsiConsole.Write(
+                new FigletText("SQL Mini Project")
+                    .Centered()
+                    .Color(HeaderColor));
+
+            AnsiConsole.Write(new Rule("[bold cyan]Добро пожаловать в систему управления departaments и сотрудников[/]").Centered());
+            AnsiConsole.WriteLine();
+        }
+
+        public static string SelectMainMenu()
+        {
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold cyan]Главное меню[/]")
+                    .PageSize(10)
+                    .MoreChoicesText("[grey](Use arrow keys)[/]")
+                    .AddChoices(new[] {
+                        "👥 Управление сотрудниками",
+                        "🏢 Управление departaments",
+                        "❌ Выход"
+                    }));
+
+            return choice switch
+            {
+                "👥 Управление сотрудниками" => "1",
+                "🏢 Управление departaments" => "2",
+                "❌ Выход" => "0",
+                _ => "0"
+            };
+        }
+
+        public static string SelectEmployeeMenu()
+        {
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold cyan]Управление сотрудниками[/]")
+                    .PageSize(10)
+                    .MoreChoicesText("[grey](Use arrow keys)[/]")
+                    .AddChoices(new[] {
+                        "➕ Добавить сотрудника",
+                        "📋 Показать все сотрудников",
+                        "🔍 Поиск сотрудника по имени",
+                        "✏️ Обновить данные сотрудника",
+                        "🗑️ Удалить сотрудника",
+                        "⬅️ Назад в главное меню"
+                    }));
+
+            return choice switch
+            {
+                "➕ Добавить сотрудника" => "1",
+                "📋 Показать все сотрудников" => "2",
+                "🔍 Поиск сотрудника по имени" => "3",
+                "✏️ Обновить данные сотрудника" => "4",
+                "🗑️ Удалить сотрудника" => "5",
+                "⬅️ Назад в главное меню" => "0",
+                _ => "0"
+            };
+        }
+
+        public static string SelectDepartmentMenu()
+        {
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold cyan]Управление departaments[/]")
+                    .PageSize(10)
+                    .MoreChoicesText("[grey](Use arrow keys)[/]")
+                    .AddChoices(new[] {
+                        "➕ Добавить departament",
+                        "📋 Показать все departaments",
+                        "🔍 Показать departament по ID",
+                        "🔎 Поиск departament по названию",
+                        "✏️ Обновить departament",
+                        "🗑️ Удалить departament",
+                        "⬅️ Назад в главное меню"
+                    }));
+
+            return choice switch
+            {
+                "➕ Добавить departament" => "1",
+                "📋 Показать все departaments" => "2",
+                "🔍 Показать departament по ID" => "3",
+                "🔎 Поиск departament по названию" => "4",
+                "✏️ Обновить departament" => "5",
+                "🗑️ Удалить departament" => "6",
+                "⬅️ Назад в главное меню" => "0",
+                _ => "0"
+            };
+        }
+
+        public static string GetTextInput(string prompt, string? defaultValue = null)
+        {
+            var input = AnsiConsole.Prompt(
+                new TextPrompt<string>($"[bold cyan]{prompt}[/]")
+                    .AllowEmpty = defaultValue != null
+            );
+
+            return string.IsNullOrWhiteSpace(input) ? defaultValue ?? "" : input;
+        }
+
+        public static bool GetConfirmation(string message)
+        {
+            return AnsiConsole.Confirm($"[bold yellow]{message}[/]");
+        }
+
+        public static void ShowSuccess(string message)
+        {
+            AnsiConsole.MarkupLine($"[bold {SuccessColor}]✓ {message}[/]");
+        }
+
+        public static void ShowError(string message)
+        {
+            AnsiConsole.MarkupLine($"[bold {ErrorColor}]✗ Ошибка: {message}[/]");
+        }
+
+        public static void ShowWarning(string message)
+        {
+            AnsiConsole.MarkupLine($"[bold {WarningColor}]⚠ {message}[/]");
+        }
+
+        public static void ShowInfo(string message)
+        {
+            AnsiConsole.MarkupLine($"[bold {InfoColor}]ℹ {message}[/]");
+        }
+
+        public static void ShowEmployeesTable(IEnumerable<EmployeeDto> employees)
+        {
+            if (!employees.Any())
+            {
+                ShowWarning("Сотрудников не найдено");
+                return;
+            }
+
+            var table = new Table()
+                .Border(TableBorder.Rounded)
+                .BorderColor(HeaderColor)
+                .Title("[bold cyan]Список сотрудников[/]")
+                .AddColumn(new TableColumn("[bold cyan]ID[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]ФИО[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Возраст[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Адрес[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Department[/]").Centered());
+
+            int row = 0;
+            foreach (var emp in employees)
+            {
+                var bgColor = row % 2 == 0 ? "default" : "grey";
+                table.AddRow(
+                    new Text(emp.Id.ToString()).Centered(),
+                    new Text(emp.FullName ?? "N/A"),
+                    new Text(emp.Age.ToString()).Centered(),
+                    new Text(emp.Adress ?? "N/A"),
+                    new Text(emp.DepartmentName ?? "N/A")
+                );
+                row++;
+            }
+
+            AnsiConsole.Write(table);
+        }
+
+        public static void ShowDepartmentsTable(IEnumerable<DepartmentDto> departments)
+        {
+            if (!departments.Any())
+            {
+                ShowWarning("Departaments не найдены");
+                return;
+            }
+
+            var table = new Table()
+                .Border(TableBorder.Rounded)
+                .BorderColor(HeaderColor)
+                .Title("[bold cyan]Список departaments[/]")
+                .AddColumn(new TableColumn("[bold cyan]ID[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Название[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Вместимость[/]").Centered())
+                .AddColumn(new TableColumn("[bold cyan]Свободное место[/]").Centered());
+
+            int row = 0;
+            foreach (var dep in departments)
+            {
+                var bgColor = row % 2 == 0 ? "default" : "grey";
+                table.AddRow(
+                    new Text(dep.Id.ToString()).Centered(),
+                    new Text(dep.Name ?? "N/A"),
+                    new Text(dep.Capacity.ToString()).Centered(),
+                    new Text(dep.FreeSpace.ToString()).Centered()
+                );
+                row++;
+            }
+
+            AnsiConsole.Write(table);
+        }
+
+        public static void ShowDepartmentBrief(DepartmentDto department)
+        {
+            var panel = new Panel($"""
+                [bold cyan]ID:[/] {department.Id}
+                [bold cyan]Название:[/] {department.Name}
+                [bold cyan]Вместимость:[/] {department.Capacity}
+                [bold cyan]Свободное место:[/] {department.FreeSpace}
+                """)
+                .Border(BoxBorder.Rounded)
+                .BorderColor(HeaderColor)
+                .Title("[bold cyan]Информация о departament[/]");
+
+            AnsiConsole.Write(panel);
+        }
+
+        public static void ShowEmployeeBrief(EmployeeDto employee)
+        {
+            var panel = new Panel($"""
+                [bold cyan]ID:[/] {employee.Id}
+                [bold cyan]ФИО:[/] {employee.FullName}
+                [bold cyan]Возраст:[/] {employee.Age}
+                [bold cyan]Адрес:[/] {employee.Adress}
+                [bold cyan]Department:[/] {employee.DepartmentName}
+                """)
+                .Border(BoxBorder.Rounded)
+                .BorderColor(HeaderColor)
+                .Title("[bold cyan]Информация о сотруднике[/]");
+
+            AnsiConsole.Write(panel);
+        }
+
+        public static void PressKeyToContinue()
+        {
+            AnsiConsole.WriteLine();
+            AnsiConsole.Markup("[grey]Нажмите любую клавишу для продолжения...[/]");
+            Console.ReadKey(true);
+        }
+
+        public static void PrintSectionHeader(string title)
+        {
+            AnsiConsole.WriteLine();
+            AnsiConsole.Write(new Rule($"[bold {HeaderColor}]{title}[/]").Centered());
+            AnsiConsole.WriteLine();
+        }
+
+        public static string GetNumericInput(string prompt, string errorMessage = "Пожалуйста, введите число!")
+        {
+            return AnsiConsole.Prompt(
+                new TextPrompt<string>($"[bold cyan]{prompt}[/]")
+                    .Validate(input =>
+                    {
+                        if (string.IsNullOrWhiteSpace(input))
+                            return ValidationResult.Error("[red]Ввод не может быть пустым[/]");
+
+                        if (!input.All(char.IsDigit))
+                            return ValidationResult.Error($"[red]{errorMessage}[/]");
+
+                        return ValidationResult.Success();
+                    })
+            );
+        }
+
+        public static string GetAlphabeticalInput(string prompt, string errorMessage = "Пожалуйста, вводите только буквы!")
+        {
+            return AnsiConsole.Prompt(
+                new TextPrompt<string>($"[bold cyan]{prompt}[/]")
+                    .Validate(input =>
+                    {
+                        if (string.IsNullOrWhiteSpace(input))
+                            return ValidationResult.Error("[red]Ввод не может быть пустым[/]");
+
+                        if (!input.All(char.IsLetter))
+                            return ValidationResult.Error($"[red]{errorMessage}[/]");
+
+                        return ValidationResult.Success();
+                    })
+            );
+        }
+    }
+}

@@ -1,0 +1,224 @@
+﻿using Domain.Entities;
+using Repository.Repositories;
+using Repository.Repositories.Interfaces;
+using Service.DTOs.Employee;
+using Service.Helpers.ExtentionMethods;
+using Service.Services.Interfaces;
+using SQLMiniProject.UI;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SQLMiniProject.Controllers
+{
+    public class EmployeeController
+    {
+        private readonly IEmployeeService _service;
+        private readonly IDepartmentService _departamentService;
+        public EmployeeController(IEmployeeService service, IDepartmentService departamentService)
+        {
+            _service = service;
+            _departamentService = departamentService;
+        }
+
+        public async Task Create()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Добавление нового сотрудника");
+
+                string name = ConsoleUI.GetAlphabeticalInput("Имя сотрудника:");
+                string surname = ConsoleUI.GetAlphabeticalInput("Фамилия сотрудника:");
+
+                string strAge = ConsoleUI.GetNumericInput("Возраст сотрудника:", "Возраст должен быть числом!");
+                int age = int.Parse(strAge);
+                if (age < 18)
+                {
+                    ConsoleUI.ShowError("Возраст не может быть меньше 18 лет!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                string address = ConsoleUI.GetTextInput("Адрес сотрудника:");
+
+                var departaments = await _departamentService.GetAllAsync();
+                ConsoleUI.ShowDepartmentsTable(departaments);
+
+                string strId = ConsoleUI.GetNumericInput("ID departament:", "ID должен быть числом!");
+                int id = int.Parse(strId);
+
+                if (!departaments.Any(d => d.Id == id))
+                {
+                    ConsoleUI.ShowError("Выбранный departament не существует!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                EmployeeCreateDto employee = new();
+                employee.Name = name;
+                employee.Age = age;
+                employee.Adress = address;
+                employee.Surname = surname;
+                employee.DepartmentId = id;
+
+                await _service.CreateAsync(employee);
+                ConsoleUI.ShowSuccess("Сотрудник успешно создан!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task Delete()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Удаление сотрудника");
+                var employees = await _service.GetAllAsync();
+                ConsoleUI.ShowEmployeesTable(employees);
+
+                string strId = ConsoleUI.GetNumericInput("ID сотрудника для удаления:", "ID должен быть числом!");
+                int id = int.Parse(strId);
+
+                if (!employees.Any(d => d.Id == id))
+                {
+                    ConsoleUI.ShowError("Сотрудник с таким ID не найден!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                if (!ConsoleUI.GetConfirmation("Вы уверены, что хотите удалить этого сотрудника?"))
+                {
+                    ConsoleUI.ShowWarning("Удаление отменено");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                await _service.DeleteAsync(id);
+                ConsoleUI.ShowSuccess("Сотрудник успешно удален!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task Update()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Обновление данных сотрудника");
+                var employees = await _service.GetAllAsync();
+                ConsoleUI.ShowEmployeesTable(employees);
+
+                string strId = ConsoleUI.GetNumericInput("ID сотрудника для обновления:", "ID должен быть числом!");
+                int id = int.Parse(strId);
+
+                if (!employees.Any(d => d.Id == id))
+                {
+                    ConsoleUI.ShowError("Сотрудник с таким ID не найден!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                var emp = employees.First(e => e.Id == id);
+
+                string name = ConsoleUI.GetTextInput("Новое имя сотрудника (Enter - пропустить):", emp.FullName?.Split(' ')[0]);
+                if (string.IsNullOrWhiteSpace(name)) name = emp.FullName?.Split(' ')[0] ?? "";
+
+                string surname = ConsoleUI.GetTextInput("Новая фамилия сотрудника (Enter - пропустить):", emp.FullName?.Split(' ').Last());
+                if (string.IsNullOrWhiteSpace(surname)) surname = emp.FullName?.Split(' ').Last() ?? "";
+
+                string strAge = ConsoleUI.GetTextInput("Новый возраст сотрудника (Enter - пропустить):", emp.Age.ToString());
+                int age;
+                if (string.IsNullOrWhiteSpace(strAge) || !strAge.All(char.IsDigit))
+                {
+                    age = emp.Age;
+                }
+                else
+                {
+                    age = int.Parse(strAge);
+                }
+
+                string address = ConsoleUI.GetTextInput("Новый адрес сотрудника (Enter - пропустить):", emp.Adress);
+                if (string.IsNullOrWhiteSpace(address)) address = emp.Adress ?? "";
+
+                EmployeeCreateDto employee = new();
+                employee.Name = name;
+                employee.Age = age;
+                employee.Adress = address;
+                employee.Surname = surname;
+                employee.DepartmentId = emp.Id;
+
+                await _service.EditAsync(id, employee);
+                ConsoleUI.ShowSuccess("Сотрудник успешно обновлен!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task GetAll()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Все сотрудники");
+                var employees = await _service.GetAllAsync();
+                ConsoleUI.ShowEmployeesTable(employees);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task GetByIdAsync()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Поиск сотрудника по ID");
+                string strId = ConsoleUI.GetNumericInput("ID сотрудника:", "ID должен быть числом!");
+                int id = int.Parse(strId);
+
+                var employee = await _service.GetByIdAsync(id);
+                ConsoleUI.ShowEmployeeBrief(employee);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task SearchByName()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Поиск сотрудника по имени");
+                string txt = ConsoleUI.GetTextInput("Введите имя или часть имени:");
+
+                if (string.IsNullOrWhiteSpace(txt))
+                {
+                    await GetAll();
+                    return;
+                }
+
+                var res = await _service.SearchByNameOrSurnameAsync(txt);
+                ConsoleUI.ShowEmployeesTable(res);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+    }
+}

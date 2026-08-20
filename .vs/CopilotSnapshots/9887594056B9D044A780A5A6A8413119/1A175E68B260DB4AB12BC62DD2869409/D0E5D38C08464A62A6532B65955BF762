@@ -1,0 +1,476 @@
+﻿using Domain.Entities;
+using Repository.Repositories;
+using Repository.Repositories.Interfaces;
+using Service.DTOs.Employee;
+using Service.Helpers.ExtentionMethods;
+using Service.Services.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SQLMiniProject.Controllers
+{
+    public class EmployeeController
+    {
+        private readonly IEmployeeService _service;
+        private readonly IDepartmentService _departamentService;
+        public EmployeeController(IEmployeeService service, IDepartmentService departamentService)
+        {
+            _service = service;
+            _departamentService = departamentService;
+        }
+
+        public async Task Create()
+        {
+            try
+            {
+            NameInput: Console.WriteLine("Name Of Employee:");
+                string name = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    Console.WriteLine("Name Can't Be Empty!");
+                    goto NameInput;
+                }
+                if (!name.All(char.IsLetter))
+                {
+                    Console.WriteLine("Name can contain only letter!");
+                    goto NameInput;
+                }
+
+            SurnameInput: Console.WriteLine("Surname Of Employee:");
+                string surname = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(surname))
+                {
+                    Console.WriteLine("Surname Can't Be Empty!");
+                    goto SurnameInput;
+                }
+                if (!surname.All(char.IsLetter))
+                {
+                    Console.WriteLine("Surname can contain only letter!");
+                    goto SurnameInput;
+                }
+
+                Console.WriteLine("Input Age Of Employee:");
+            AgeInput: string strAge = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strAge))
+                {
+                    Console.WriteLine("Age Can't Be Empty!");
+                    goto AgeInput;
+                }
+                if (!strAge.All(char.IsDigit))
+                {
+                    Console.WriteLine("Age can contain only number!");
+                    goto AgeInput;
+                }
+                int age = int.Parse(strAge);
+                if (age < 18)
+                {
+                    Console.WriteLine("invalid age!");
+                    goto AgeInput;
+                }
+
+                Console.WriteLine("Address Of Employee:");
+            AddressInput: string address = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(address))
+                {
+                    Console.WriteLine("Address Can't Be Empty!");
+                    goto AddressInput;
+                }
+
+                var departaments = await _departamentService.GetAllAsync();
+
+                Console.WriteLine("Aveiable Departaments:");
+                foreach (var item in departaments)
+                {
+                    item.DepPrint();
+                }
+            IdInput: Console.Write("Id:");
+                string strId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strId))
+                {
+                    Console.WriteLine("Id Can't be empty!");
+                    goto IdInput;
+                }
+                if (!strId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(strId);
+
+                if (!departaments.Any(d=> d.Id == id))
+                {
+                    Console.WriteLine("Please Choise Aveiable Departament");
+                    goto IdInput;
+                }
+
+                EmployeeCreateDto employee = new();
+                employee.Name = name;
+                employee.Age = age;
+                employee.Adress = address;
+                employee.Surname = surname;
+                employee.DepartmentId = id;
+
+               await _service.CreateAsync(employee);
+                Console.WriteLine("Succes Created!");
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+
+
+        }
+        public async Task Delete()
+        {
+
+            try
+            {
+                var employees = await _service.GetAllAsync();
+
+                Console.WriteLine("Aveiable Employees:");
+                foreach (var item in employees)
+                {
+                    item.EmpPrint();
+                }
+
+            IdInput: Console.Write("Input Id For Delete:");
+                string strId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strId))
+                {
+                    Console.WriteLine("Id Can't be empty");
+                    goto IdInput;
+                }
+                if (!strId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(strId);
+
+                if (!employees.Any(d => d.Id == id))
+                {
+                    Console.WriteLine("Please Choise Aveiable Employee");
+                    goto IdInput;
+                }
+
+                await _service.DeleteAsync(id);
+                Console.WriteLine("Deleted Succes!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task Update()
+        {
+            try
+            {
+                var employees = await _service.GetAllAsync();
+
+                Console.WriteLine("Aveiable Employees:");
+                foreach (var item in employees)
+                {
+                    item.EmpPrint();
+                }
+
+            IdInput: Console.Write("Input Id For Update:");
+                string strId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strId))
+                {
+                    Console.WriteLine("Id Can't be empty");
+                    goto IdInput;
+                }
+                if (!strId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(strId);
+
+                if (!employees.Any(d => d.Id == id))
+                {
+                    Console.WriteLine("Please Choise Aveiable Employee");
+                    goto IdInput;
+                }
+
+
+
+
+
+
+
+
+            NameInput: Console.WriteLine("New Name Of Employee:");
+                string name = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    Console.WriteLine("Name Can't Be Empty!");
+                    goto NameInput;
+                }
+                if (!name.All(char.IsLetter))
+                {
+                    Console.WriteLine("Name can contain only letter!");
+                    goto NameInput;
+                }
+
+            SurnameInput: Console.WriteLine("New Surname Of Employee:");
+                string surname = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(surname))
+                {
+                    Console.WriteLine("Surname Can't Be Empty!");
+                    goto SurnameInput;
+                }
+                if (!surname.All(char.IsLetter))
+                {
+                    Console.WriteLine("Surname can contain only letter!");
+                    goto SurnameInput;
+                }
+
+                Console.WriteLine("Input New Age Of Employee:");
+            AgeInput: string strAge = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strAge))
+                {
+                    Console.WriteLine("Age Can't Be Empty!");
+                    goto AgeInput;
+                }
+                if (!strAge.All(char.IsDigit))
+                {
+                    Console.WriteLine("Age can contain only number!");
+                    goto AgeInput;
+                }
+                int age = int.Parse(strAge);
+                if (age < 18)
+                {
+                    Console.WriteLine("invalid age!");
+                    goto AgeInput;
+                }
+
+                Console.WriteLine("New Address Of Employee:");
+            AddressInput: string address = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(address))
+                {
+                    Console.WriteLine("Address Can't Be Empty!");
+                    goto AddressInput;
+                }
+
+                var departaments = await _departamentService.GetAllAsync();
+
+                Console.WriteLine("Aveiable Departaments:");
+                foreach (var item in departaments)
+                {
+                    item.DepPrint();
+                }
+            DepIdInput: Console.Write("Id:");
+                string strDepId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strDepId))
+                {
+                    Console.WriteLine("Id Can't be empty!");
+                    goto DepIdInput;
+                }
+                if (!strDepId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto DepIdInput;
+                }
+                int departamentId = int.Parse(strDepId);
+
+                if (!departaments.Any(d => d.Id == departamentId))
+                {
+                    Console.WriteLine("Please Choise Aveiable Departament");
+                    goto DepIdInput;
+                }
+
+
+
+                EmployeeCreateDto employee = new();
+                employee.Name = name;
+                employee.Surname = surname;
+                employee.Age = age;
+                employee.DepartmentId = departamentId;
+                employee.Adress = address;
+
+
+                await _service.EditAsync(id,employee);
+                Console.WriteLine("Succes Updated!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetAll()
+        {
+            try
+            {
+                Console.WriteLine("Employees:");
+                foreach (var item in await _service.GetAllAsync())
+                {
+                    item.EmpPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetById()
+        {
+            try
+            {
+            IdInput: Console.Write("Input Id To Find Employee:");
+                string strId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strId))
+                {
+                    Console.WriteLine("Id Can't be empty");
+                    goto IdInput;
+                }
+                if (!strId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(strId);
+
+                var employee = await _service.GetByIdAsync(id);
+                employee.EmpPrint();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetByAge()
+        {
+            try
+            {
+                Console.WriteLine("Input Age Of Employee:");
+            AgeInput: string strAge = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strAge))
+                {
+                    Console.WriteLine("Input Can't Be Empty!");
+                    goto AgeInput;
+                }
+                if (!strAge.All(char.IsDigit))
+                {
+                    Console.WriteLine("Age can contain only number!");
+                    goto AgeInput;
+                }
+                int age = int.Parse(strAge);
+
+                foreach (var item in await _service.GetByAgeAsync(age))
+                {
+                    item.EmpPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetByDepId()
+        {
+            try
+            {
+                var departaments = await _departamentService.GetAllAsync();
+
+                Console.WriteLine("Aveiable Departaments:");
+                foreach (var item in departaments)
+                {
+                    item.DepPrint();
+                }
+            IdInput: Console.Write("Id:");
+                string strId = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(strId))
+                {
+                    Console.WriteLine("Id Can't be empty!");
+                    goto IdInput;
+                }
+                if (!strId.All(char.IsDigit))
+                {
+                    Console.WriteLine("Id can contain only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(strId);
+
+                if (!departaments.Any(d => d.Id == id))
+                {
+                    Console.WriteLine("Please Choise Aveiable Departament");
+                    goto IdInput;
+                }
+
+                foreach (var item in await _service.GetByDepartmentIdAsync(id))
+                {
+                    item.EmpPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task SearchByDepName()
+        {
+            try
+            {
+            Input: Console.WriteLine("Input Departament Name:");
+                string txt = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(txt))
+                {
+                    await GetAll();
+                    return;
+                }
+
+                if (!txt.All(char.IsLetter))
+                {
+                    Console.WriteLine("Input can contain only letter!");
+                    goto Input;
+                }
+
+                foreach (var item in await _service.SearchByDepartmentNameAsync(txt))
+                {
+                    item.EmpPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task SearchByNameOrSurname()
+        {
+            try
+            {
+            Input: Console.WriteLine("Input Name | Surname:");
+                string txt = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(txt))
+                {
+                    await GetAll();
+                }
+
+                if (!txt.Replace(" ", "").All(char.IsLetter))
+                {
+                    Console.WriteLine("Input can contain only letter!");
+                    goto Input;
+                }
+
+                foreach (var item in await _service.SearchByNameOrSurnameAsync(txt))
+                {
+                    item.EmpPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetCount()
+        {
+            Console.WriteLine($"Count Of Employee: {await _service.GetCountAsync()}");
+        }
+    }
+}

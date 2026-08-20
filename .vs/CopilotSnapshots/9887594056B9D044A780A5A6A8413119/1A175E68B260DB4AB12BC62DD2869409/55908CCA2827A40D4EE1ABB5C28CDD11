@@ -1,0 +1,243 @@
+﻿using Service.DTOs.Department;
+using Service.Helpers.ExtentionMethods;
+using Service.Services.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SQLMiniProject.Controllers
+{
+    public class DepartamentController
+    {
+        private readonly IDepartmentService _service;
+        public DepartamentController(IDepartmentService service)
+        {
+            _service = service;
+        }
+        public async Task Create()
+        {
+            try
+            {
+            NameInput: Console.WriteLine("Departament Name:");
+                string name = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    Console.WriteLine("Name Can't Be Empty!");
+                    goto NameInput;
+                }
+
+            CapacityInput: Console.WriteLine("Departament Capatity");
+                string capacityStr = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(capacityStr))
+                {
+                    Console.WriteLine("Input can't be empty!");
+                    goto CapacityInput;
+                }
+                if (!capacityStr.All(char.IsDigit))
+                {
+                    Console.WriteLine("input can contain only number!");
+                    goto CapacityInput;
+                }
+                int capacity = int.Parse(capacityStr);
+
+                DepartmentCreateDto department = new();
+                department.Name = name;
+                department.Capacity = capacity;
+
+                await _service.CreateAsync(department);
+                Console.WriteLine("Created Succes!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task Delete()
+        {
+            try
+            {
+                Console.WriteLine("Aveiable Departaments:");
+                foreach (var item in await _service.GetAllAsync())
+                {
+                    item.DepPrint();
+                }
+            IdInput: Console.Write("Id:");
+                string idStr = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(idStr))
+                {
+                    Console.WriteLine("Id can't Be empty:");
+                    goto IdInput;
+                }
+                if (!idStr.All(char.IsDigit))
+                {
+                    Console.WriteLine("Input Can be only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(idStr);
+                await _service.DeleteAsync(id);
+                Console.WriteLine("Succes Deleted!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task Update()
+        {
+            try
+            {
+                Console.WriteLine("Aveiable Departaments:");
+                foreach (var item in await _service.GetAllAsync())
+                {
+                    item.DepPrint();
+                }
+            IdInput: Console.Write("Id For Update:");
+                string idStr = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(idStr))
+                {
+                    Console.WriteLine("Id can't Be empty:");
+                    goto IdInput;
+                }
+                if (!idStr.All(char.IsDigit))
+                {
+                    Console.WriteLine("Input Can be only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(idStr);
+
+                var dep = await _service.GetByIdForUpdate(id);
+
+
+
+            NameInput: Console.WriteLine("Departament Name:");
+                string name = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = dep.Name;
+                }
+
+            CapacityInput: Console.WriteLine("Departament Capatity");
+                string capacityStr = Console.ReadLine();
+                int capacity;
+                if (string.IsNullOrWhiteSpace(capacityStr))
+                {
+                    capacity = dep.Capacity;
+                }
+                else if (!capacityStr.Trim().All(char.IsDigit))
+                {
+                    Console.WriteLine("input can contain only number!");
+                    goto CapacityInput;
+                }
+                else
+                {
+                    capacity = int.Parse(capacityStr);
+                }
+
+                DepartmentCreateDto department = new();
+                department.Name = name;
+                department.Capacity = capacity;
+
+                await _service.UpdateAsync(id, department);
+                Console.WriteLine("Succes Updated!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetById()
+        {
+            try
+            {
+                Console.WriteLine("Input Id Departament:");
+            IdInput: Console.Write("Id:");
+                string idStr = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(idStr))
+                {
+                    Console.WriteLine("Id can't Be empty:");
+                    goto IdInput;
+                }
+                if (!idStr.All(char.IsDigit))
+                {
+                    Console.WriteLine("Input Can be only number!");
+                    goto IdInput;
+                }
+                int id = int.Parse(idStr);
+
+                var res = await _service.GetByIdAsync(id);
+                res.DepPrint();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task GetAll()
+        {
+            try
+            {
+                Console.WriteLine("Departaments:");
+                foreach (var item in await _service.GetAllAsync())
+                {
+                    item.DepPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+        public async Task SearchByName()
+        {
+            try
+            {
+                Console.WriteLine("Input Name of Departament:");
+                string txt = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(txt))
+                {
+                    await GetAll();
+                }
+                else
+                {
+                    foreach (var item in await _service.SearchByName(txt))
+                    {
+                        item.DepPrint();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+        }
+        public async Task SortByCapacity()
+        {
+            try
+            {
+            KeyInput: Console.WriteLine("asc | desc");
+                string key = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(key))
+                {
+                    Console.WriteLine("Input Can't Be Empty!");
+                    goto KeyInput;
+                }
+                if (key != "asc" && key != "desc")
+                {
+                    Console.WriteLine("only asc or desc");
+                    goto KeyInput;
+                }
+                foreach (var item in await _service.SortByCapacityAsync(key))
+                {
+                    item.DepPrint();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+    }
+}

@@ -1,0 +1,191 @@
+﻿using Service.DTOs.Department;
+using Service.Helpers.ExtentionMethods;
+using Service.Services.Interfaces;
+using SQLMiniProject.UI;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SQLMiniProject.Controllers
+{
+    public class DepartamentController
+    {
+        private readonly IDepartmentService _service;
+        public DepartamentController(IDepartmentService service)
+        {
+            _service = service;
+        }
+
+        public async Task Create()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Добавление нового departament");
+
+                string name = ConsoleUI.GetTextInput("Название departament:");
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    ConsoleUI.ShowError("Название не может быть пустым!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                string capacityStr = ConsoleUI.GetNumericInput("Вместимость departament:", "Вместимость должна быть числом!");
+                int capacity = int.Parse(capacityStr);
+
+                DepartmentCreateDto department = new();
+                department.Name = name;
+                department.Capacity = capacity;
+
+                await _service.CreateAsync(department);
+                ConsoleUI.ShowSuccess("Departament успешно создан!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task Delete()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Удаление departament");
+                var departments = await _service.GetAllAsync();
+                ConsoleUI.ShowDepartmentsTable(departments);
+
+                string idStr = ConsoleUI.GetNumericInput("ID departament для удаления:", "ID должен быть числом!");
+                int id = int.Parse(idStr);
+
+                if (!departments.Any(d => d.Id == id))
+                {
+                    ConsoleUI.ShowError("Departament с таким ID не найден!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                if (!ConsoleUI.GetConfirmation("Вы уверены, что хотите удалить этот departament?"))
+                {
+                    ConsoleUI.ShowWarning("Удаление отменено");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                await _service.DeleteAsync(id);
+                ConsoleUI.ShowSuccess("Departament успешно удален!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task Update()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Обновление departament");
+                var departments = await _service.GetAllAsync();
+                ConsoleUI.ShowDepartmentsTable(departments);
+
+                string idStr = ConsoleUI.GetNumericInput("ID departament для обновления:", "ID должен быть числом!");
+                int id = int.Parse(idStr);
+
+                if (!departments.Any(d => d.Id == id))
+                {
+                    ConsoleUI.ShowError("Departament с таким ID не найден!");
+                    ConsoleUI.PressKeyToContinue();
+                    return;
+                }
+
+                var dep = await _service.GetByIdForUpdate(id);
+
+                string name = ConsoleUI.GetTextInput("Новое название departament (Enter - пропустить):", dep.Name);
+                if (string.IsNullOrWhiteSpace(name)) name = dep.Name;
+
+                string capacityStr = ConsoleUI.GetTextInput("Новая вместимость departament (Enter - пропустить):", dep.Capacity.ToString());
+                int capacity;
+                if (string.IsNullOrWhiteSpace(capacityStr) || !capacityStr.All(char.IsDigit))
+                {
+                    capacity = dep.Capacity;
+                }
+                else
+                {
+                    capacity = int.Parse(capacityStr);
+                }
+
+                DepartmentCreateDto department = new();
+                department.Name = name;
+                department.Capacity = capacity;
+
+                await _service.UpdateAsync(id, department);
+                ConsoleUI.ShowSuccess("Departament успешно обновлен!");
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task GetById()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Информация о departament");
+                string idStr = ConsoleUI.GetNumericInput("ID departament:", "ID должен быть числом!");
+                int id = int.Parse(idStr);
+
+                var res = await _service.GetByIdAsync(id);
+                ConsoleUI.ShowDepartmentBrief(res);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task GetAll()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Все departaments");
+                var departments = await _service.GetAllAsync();
+                ConsoleUI.ShowDepartmentsTable(departments);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+
+        public async Task SearchByName()
+        {
+            try
+            {
+                ConsoleUI.PrintSectionHeader("Поиск departament по названию");
+                string txt = ConsoleUI.GetTextInput("Введите название или часть названия:");
+
+                if (string.IsNullOrWhiteSpace(txt))
+                {
+                    await GetAll();
+                    return;
+                }
+
+                var results = await _service.SearchByName(txt);
+                ConsoleUI.ShowDepartmentsTable(results);
+            }
+            catch (Exception ex)
+            {
+                ConsoleUI.ShowError(ex.Message);
+            }
+            ConsoleUI.PressKeyToContinue();
+        }
+    }
+}
